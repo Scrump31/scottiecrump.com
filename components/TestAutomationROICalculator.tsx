@@ -130,84 +130,6 @@ const TestAutomationROICalculator = () => {
   const chartRef = useRef<HTMLCanvasElement>(null)
   const chartInstance = useRef<any>(null)
 
-  // Calculate ROI and related metrics
-  const calculate = useCallback(() => {
-    // Calculate savings and investment for each run
-    const manualCosts: number[] = []
-    const automationCosts: number[] = []
-    const roiValues: number[] = []
-    let breakEvenRun: number | null = null
-
-    for (let run = 1; run <= numRuns; run++) {
-      // Manual cost calculation
-      const manualCost = manualTime * numTests * run
-      manualCosts.push(manualCost)
-
-      // Automation cost calculation
-      const savings = (manualTime - autoRunTime / MINUTES_IN_HOUR) * numTests * run
-      const maintenanceCost = maintenanceTime * (failureRate / PERCENTAGE_DIVISOR) * numTests * run
-      const investment =
-        frameworkTime * MINUTES_IN_HOUR + testCodingTime * numTests + maintenanceCost
-      automationCosts.push(investment)
-
-      // ROI calculation
-      const roi = investment > 0 ? (savings - investment) / investment : -1
-      roiValues.push(roi)
-
-      // Find break-even point
-      if (breakEvenRun === null && roi >= 0) {
-        breakEvenRun = run
-      }
-    }
-
-    // Update results
-    const calculatedFinalROI = roiValues[numRuns - 1]
-    const calculatedTotalSavings =
-      ((manualCosts[numRuns - 1] - automationCosts[numRuns - 1]) / MINUTES_IN_HOUR) * hourlyRate
-    const calculatedAutomationTimeHours =
-      (frameworkTime * MINUTES_IN_HOUR + testCodingTime * numTests) / MINUTES_IN_HOUR
-
-    setBreakEven(breakEvenRun)
-    setFinalROI(calculatedFinalROI)
-    setTotalSavings(calculatedTotalSavings)
-    setAutomationTimeHours(calculatedAutomationTimeHours)
-
-    // Update interpretation
-    let newInterpretation: string
-    if (breakEvenRun && breakEvenRun < numRuns * EXCELLENT_ROI_THRESHOLD) {
-      newInterpretation = `Excellent ROI! You'll break even after just ${breakEvenRun} test runs. `
-      newInterpretation += `By run ${numRuns}, you'll have saved $${calculatedTotalSavings
-        .toFixed(DECIMAL_PRECISION)
-        .replaceAll(NUMBER_GROUP_REGEX, NUMBER_GROUP_SEPARATOR)} compared to manual testing. `
-      newInterpretation += 'This is a strong candidate for automation.'
-    } else if (breakEvenRun && breakEvenRun < numRuns * GOOD_ROI_THRESHOLD) {
-      newInterpretation = `Good ROI potential. Break-even occurs at ${breakEvenRun} runs. `
-      newInterpretation +=
-        'Consider automating if these tests will be run frequently over the project lifecycle.'
-    } else if (breakEvenRun) {
-      newInterpretation = `Marginal ROI. Break-even doesn't occur until run ${breakEvenRun}. `
-      newInterpretation +=
-        'Consider focusing on the most critical tests or improving automation efficiency.'
-    } else {
-      newInterpretation = 'No break-even point reached within the specified runs. '
-      newInterpretation += 'Consider reducing automation scope or continuing manual testing.'
-    }
-    setInterpretation(newInterpretation)
-
-    // Update chart
-    updateChart(numRuns, manualCosts, automationCosts, breakEvenRun)
-  }, [
-    manualTime,
-    numTests,
-    numRuns,
-    hourlyRate,
-    frameworkTime,
-    testCodingTime,
-    autoRunTime,
-    failureRate,
-    maintenanceTime,
-  ])
-
   // Update chart with new data
   const updateChart = (
     numRuns: number,
@@ -323,6 +245,84 @@ const TestAutomationROICalculator = () => {
       })
     })
   }
+
+  // Calculate ROI and related metrics
+  const calculate = useCallback(() => {
+    // Calculate savings and investment for each run
+    const manualCosts: number[] = []
+    const automationCosts: number[] = []
+    const roiValues: number[] = []
+    let breakEvenRun: number | null = null
+
+    for (let run = 1; run <= numRuns; run++) {
+      // Manual cost calculation
+      const manualCost = manualTime * numTests * run
+      manualCosts.push(manualCost)
+
+      // Automation cost calculation
+      const savings = (manualTime - autoRunTime / MINUTES_IN_HOUR) * numTests * run
+      const maintenanceCost = maintenanceTime * (failureRate / PERCENTAGE_DIVISOR) * numTests * run
+      const investment =
+        frameworkTime * MINUTES_IN_HOUR + testCodingTime * numTests + maintenanceCost
+      automationCosts.push(investment)
+
+      // ROI calculation
+      const roi = investment > 0 ? (savings - investment) / investment : -1
+      roiValues.push(roi)
+
+      // Find break-even point
+      if (breakEvenRun === null && roi >= 0) {
+        breakEvenRun = run
+      }
+    }
+
+    // Update results
+    const calculatedFinalROI = roiValues[numRuns - 1]
+    const calculatedTotalSavings =
+      ((manualCosts[numRuns - 1] - automationCosts[numRuns - 1]) / MINUTES_IN_HOUR) * hourlyRate
+    const calculatedAutomationTimeHours =
+      (frameworkTime * MINUTES_IN_HOUR + testCodingTime * numTests) / MINUTES_IN_HOUR
+
+    setBreakEven(breakEvenRun)
+    setFinalROI(calculatedFinalROI)
+    setTotalSavings(calculatedTotalSavings)
+    setAutomationTimeHours(calculatedAutomationTimeHours)
+
+    // Update interpretation
+    let newInterpretation: string
+    if (breakEvenRun && breakEvenRun < numRuns * EXCELLENT_ROI_THRESHOLD) {
+      newInterpretation = `Excellent ROI! You'll break even after just ${breakEvenRun} test runs. `
+      newInterpretation += `By run ${numRuns}, you'll have saved $${calculatedTotalSavings
+        .toFixed(DECIMAL_PRECISION)
+        .replaceAll(NUMBER_GROUP_REGEX, NUMBER_GROUP_SEPARATOR)} compared to manual testing. `
+      newInterpretation += 'This is a strong candidate for automation.'
+    } else if (breakEvenRun && breakEvenRun < numRuns * GOOD_ROI_THRESHOLD) {
+      newInterpretation = `Good ROI potential. Break-even occurs at ${breakEvenRun} runs. `
+      newInterpretation +=
+        'Consider automating if these tests will be run frequently over the project lifecycle.'
+    } else if (breakEvenRun) {
+      newInterpretation = `Marginal ROI. Break-even doesn't occur until run ${breakEvenRun}. `
+      newInterpretation +=
+        'Consider focusing on the most critical tests or improving automation efficiency.'
+    } else {
+      newInterpretation = 'No break-even point reached within the specified runs. '
+      newInterpretation += 'Consider reducing automation scope or continuing manual testing.'
+    }
+    setInterpretation(newInterpretation)
+
+    // Update chart
+    updateChart(numRuns, manualCosts, automationCosts, breakEvenRun)
+  }, [
+    manualTime,
+    numTests,
+    numRuns,
+    hourlyRate,
+    frameworkTime,
+    testCodingTime,
+    autoRunTime,
+    failureRate,
+    maintenanceTime,
+  ])
 
   // Load scenario data
   const loadScenario = (scenario: string) => {
