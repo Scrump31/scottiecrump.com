@@ -8,6 +8,10 @@ if (!process.env.PLAYWRIGHT_BASE_URL) {
   throw new Error('Missing PLAYWRIGHT_BASE_URL environment variable.')
 }
 
+const isLocalBaseUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(
+  process.env.PLAYWRIGHT_BASE_URL
+)
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -77,4 +81,14 @@ export default defineConfig({
     //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     // },
   ],
+
+  /* Start the app automatically when targeting localhost; remote URLs (e.g. CI) are left alone. */
+  webServer: isLocalBaseUrl
+    ? {
+        command: 'npm run dev',
+        url: process.env.PLAYWRIGHT_BASE_URL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      }
+    : undefined,
 })
